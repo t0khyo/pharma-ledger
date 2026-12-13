@@ -8,6 +8,7 @@ import { addAvatarToUsers } from "./006_add_avatar_to_users.js";
 import { createTransactionsTable } from "./007_create_transactions_table.js";
 import { addNormalizedNameToCustomers } from "./008_add_normalized_name_to_customers.js";
 import { addTransactionCompositeIndex } from "./009_add_transaction_composite_index.js";
+import { createMonthlyCarryoverTable } from "./010_create_monthly_carryover_table.js";
 
 export function initDb() {
   // Get the shared database connection
@@ -23,6 +24,7 @@ export function initDb() {
   createTransactionsTable(db);
   addNormalizedNameToCustomers(db);
   addTransactionCompositeIndex(db);
+  createMonthlyCarryoverTable(db);
   console.log("Migrations complete.");
 }
 

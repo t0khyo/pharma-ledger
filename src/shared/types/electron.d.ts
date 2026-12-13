@@ -40,6 +40,11 @@ export interface FinancialApi {
     endDate: string
   ) => Promise<ApiResponse<MonthSummary>>;
   deleteEntry: (date: string) => Promise<ApiResponse<void>>;
+  upsertCarryover: (
+    monthStartDate: string,
+    amount: number
+  ) => Promise<ApiResponse<void>>;
+  resetCarryover: (monthStartDate: string) => Promise<ApiResponse<void>>;
 }
 
 export interface AuthApi {

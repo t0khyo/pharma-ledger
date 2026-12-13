@@ -138,21 +138,143 @@ export class FinancialService {
   }
 
   /**
-   * Get monthly summary statistics
+   * Format a Date as YYYY-MM-DD in local time
    */
-  getMonthSummary(startDate: string, endDate: string): MonthSummary {
+  private formatLocalDate(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  /**
+   * Compute the previous financial month range (9th of previous month to 8th of current month)
+   */
+  private getPreviousMonthRange(startDate: string): {
+    prevStart: string;
+    prevEnd: string;
+  } {
+    const [year, month, day] = startDate.split("-").map(Number);
+    const prevStart = new Date(year, month - 2, day);
+    const prevEnd = new Date(year, month - 1, day - 1);
+    return {
+      prevStart: this.formatLocalDate(prevStart),
+      prevEnd: this.formatLocalDate(prevEnd),
+    };
+  }
+
+  /**
+   * Get the earliest recorded date across financial entries and manual carryovers
+   */
+  private getEarliestDataDate(): string | null {
+    const row = this.db
+      .prepare(
+        `
+        SELECT MIN(d) AS earliest FROM (
+          SELECT MIN(entry_date) AS d FROM financial_entry
+          UNION ALL
+          SELECT MIN(month_start_date) AS d FROM monthly_carryover
+        )
+      `
+      )
+      .get() as { earliest: string | null } | undefined;
+
+    return row?.earliest ?? null;
+  }
+
+  /**
+   * Get carried-over revenue for a month (manual override if set, otherwise previous month's net profit)
+   */
+  private getCarryoverForMonth(
+    startDate: string,
+    earliestDate: string | null,
+    depth = 0
+  ): { amount: number; isManual: boolean } {
+    const manual = this.db
+      .prepare(
+        `SELECT amount FROM monthly_carryover WHERE month_start_date = ?`
+      )
+      .get(startDate) as { amount: number } | undefined;
+
+    if (manual !== undefined) {
+      return { amount: manual.amount, isManual: true };
+    }
+
+    if (!earliestDate || depth >= 120) {
+      return { amount: 0, isManual: false };
+    }
+
+    const { prevStart, prevEnd } = this.getPreviousMonthRange(startDate);
+    if (prevEnd < earliestDate) {
+      return { amount: 0, isManual: false };
+    }
+
+    const prevSummary = this.computeMonthSummary(
+      prevStart,
+      prevEnd,
+      earliestDate,
+      depth + 1
+    );
+    return { amount: prevSummary.netProfit, isManual: false };
+  }
+
+  private computeMonthSummary(
+    startDate: string,
+    endDate: string,
+    earliestDate: string | null,
+    depth = 0
+  ): MonthSummary {
     const rows = this.getEntriesForDateRange(startDate, endDate);
 
-    const totalIncome = rows.reduce((sum, row) => sum + row.income, 0);
+    const dailyIncome = rows.reduce((sum, row) => sum + row.income, 0);
     const totalExpenses = rows.reduce((sum, row) => sum + row.totalExpenses, 0);
+    const carryover = this.getCarryoverForMonth(startDate, earliestDate, depth);
+
+    const totalIncome = dailyIncome + carryover.amount;
 
     return {
       totalIncome,
       totalExpenses,
       netProfit: totalIncome - totalExpenses,
+      carriedOverRevenue: carryover.amount,
+      isCarryoverManual: carryover.isManual,
       startDate,
       endDate,
     };
+  }
+
+  /**
+   * Get monthly summary statistics
+   */
+  getMonthSummary(startDate: string, endDate: string): MonthSummary {
+    const earliestDate = this.getEarliestDataDate();
+    return this.computeMonthSummary(startDate, endDate, earliestDate);
+  }
+
+  /**
+   * Save or update a manual carryover override for a month
+   */
+  upsertCarryover(monthStartDate: string, amount: number): void {
+    this.db
+      .prepare(
+        `
+        INSERT INTO monthly_carryover (month_start_date, amount, updated_at)
+        VALUES (?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(month_start_date) DO UPDATE SET
+          amount = excluded.amount,
+          updated_at = CURRENT_TIMESTAMP
+      `
+      )
+      .run(monthStartDate, amount);
+  }
+
+  /**
+   * Remove manual carryover override so the month reverts to auto-calculation
+   */
+  resetCarryover(monthStartDate: string): void {
+    this.db
+      .prepare(`DELETE FROM monthly_carryover WHERE month_start_date = ?`)
+      .run(monthStartDate);
   }
 
   /**

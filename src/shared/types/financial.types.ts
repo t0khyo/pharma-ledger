@@ -30,6 +30,8 @@ export interface MonthSummary {
   totalIncome: number;
   totalExpenses: number;
   netProfit: number;
+  carriedOverRevenue: number;
+  isCarryoverManual: boolean;
   startDate: string;
   endDate: string;
 }

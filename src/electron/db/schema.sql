@@ -110,3 +110,10 @@ CREATE INDEX IF NOT EXISTS idx_transaction_items_transaction_id ON transaction_i
 
 CREATE INDEX IF NOT EXISTS idx_transactions_customer_deleted ON transactions(customer_id, is_deleted);
 
+-- 010_create_monthly_carryover_table
+CREATE TABLE IF NOT EXISTS monthly_carryover (
+  month_start_date DATE PRIMARY KEY,
+  amount DECIMAL(10,2) NOT NULL,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+

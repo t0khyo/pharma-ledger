@@ -54,6 +54,27 @@ export class FinancialService {
       throw new Error(response.error || "Failed to delete entry");
     }
   }
+
+  async upsertCarryover(monthStartDate: string, amount: number): Promise<void> {
+    const response = await window.api.financial.upsertCarryover(
+      monthStartDate,
+      amount
+    );
+
+    if (!response.success) {
+      throw new Error(response.error || "Failed to save carried-over revenue");
+    }
+  }
+
+  async resetCarryover(monthStartDate: string): Promise<void> {
+    const response = await window.api.financial.resetCarryover(monthStartDate);
+
+    if (!response.success) {
+      throw new Error(
+        response.error || "Failed to reset carried-over revenue"
+      );
+    }
+  }
 }
 
 export const financialService = new FinancialService();

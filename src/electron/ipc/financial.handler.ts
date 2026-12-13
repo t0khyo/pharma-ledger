@@ -70,4 +70,36 @@ export const registerFinancialHandlers = () => {
       };
     }
   });
+
+  // Upsert manual carryover revenue for a month
+  ipcMain.handle(
+    "financial:upsertCarryover",
+    async (event, monthStartDate: string, amount: number) => {
+      try {
+        financialService.upsertCarryover(monthStartDate, amount);
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
+      }
+    }
+  );
+
+  // Reset manual carryover override for a month
+  ipcMain.handle(
+    "financial:resetCarryover",
+    async (event, monthStartDate: string) => {
+      try {
+        financialService.resetCarryover(monthStartDate);
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
+      }
+    }
+  );
 };

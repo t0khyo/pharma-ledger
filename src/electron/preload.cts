@@ -48,6 +48,15 @@ const financialApi = {
 
   deleteEntry: (date: string): Promise<ApiResponse<void>> =>
     ipcRenderer.invoke("financial:deleteEntry", date),
+
+  upsertCarryover: (
+    monthStartDate: string,
+    amount: number
+  ): Promise<ApiResponse<void>> =>
+    ipcRenderer.invoke("financial:upsertCarryover", monthStartDate, amount),
+
+  resetCarryover: (monthStartDate: string): Promise<ApiResponse<void>> =>
+    ipcRenderer.invoke("financial:resetCarryover", monthStartDate),
 };
 
 const settingsApi = {

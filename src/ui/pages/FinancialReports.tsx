@@ -142,6 +142,38 @@ export default function FinancialReports() {
     }
   };
 
+  const handleCarryoverUpdate = async (amount: number) => {
+    try {
+      const range = getDateRange(selectedDate);
+      await financialService.upsertCarryover(range.startISO, amount);
+      const summaryData = await financialService.getMonthSummary(
+        range.startISO,
+        range.endISO
+      );
+      setSummary(summaryData);
+      toast.success("تم تحديث الإيرادات المرحّلة بنجاح");
+    } catch (error) {
+      toast.error("فشل في تحديث الإيرادات المرحّلة");
+      console.error(error);
+    }
+  };
+
+  const handleCarryoverReset = async () => {
+    try {
+      const range = getDateRange(selectedDate);
+      await financialService.resetCarryover(range.startISO);
+      const summaryData = await financialService.getMonthSummary(
+        range.startISO,
+        range.endISO
+      );
+      setSummary(summaryData);
+      toast.success("تمت إعادة الإيرادات المرحّلة للحساب التلقائي");
+    } catch (error) {
+      toast.error("فشل في إعادة تعيين الإيرادات المرحّلة");
+      console.error(error);
+    }
+  };
+
   const dateRange = getDateRange(selectedDate);
 
   const handleExport = async () => {
@@ -156,6 +188,20 @@ export default function FinancialReports() {
     };
 
     const excelData = [];
+
+    // First row: carried-over revenue from previous month
+    const carriedOver = summary?.carriedOverRevenue || 0;
+    const carryoverRow: Record<string, string | number> = {
+      التاريخ: "الإيرادات المرحّلة من الشهر الماضي",
+      "الإيراد اليومي": carriedOver,
+    };
+    companies.forEach((company) => {
+      carryoverRow[company.company_name] = 0;
+    });
+    carryoverRow["إجمالي المصروفات"] = 0;
+    carryoverRow["صافي الربح"] = carriedOver;
+    excelData.push(carryoverRow);
+
     const current = new Date(start);
 
     // Loop through every day in the range
@@ -262,7 +308,11 @@ export default function FinancialReports() {
         dateRange={dateRange}
         companies={companies}
         data={financialData}
+        carriedOverRevenue={summary?.carriedOverRevenue ?? 0}
+        isCarryoverManual={summary?.isCarryoverManual ?? false}
         onRowUpdate={handleRowUpdate}
+        onCarryoverUpdate={handleCarryoverUpdate}
+        onCarryoverReset={handleCarryoverReset}
         loading={loading}
       />
     </div>
