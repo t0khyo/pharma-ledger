@@ -79,6 +79,81 @@ export class BackupScheduler {
     }
   }
 
+  /**
+   * Run a backup immediately from the Settings screen.
+   * The local snapshot always runs, even when the email toggle is off.
+   * Email is attempted only when email backup is enabled.
+   * Unlike the scheduled path, this bypasses the daily dedup gate.
+   */
+  static async runBackupNow(): Promise<{
+    success: boolean;
+    localBackup: boolean;
+    emailSent: boolean;
+    emailError?: string;
+    error?: string;
+  }> {
+    try {
+      const db = getDatabaseConnection();
+      const dbPath = getDatabasePath();
+
+      const localBackup = await EmailService.saveLocalBackup(dbPath);
+
+      const enabledRow = db
+        .prepare("SELECT value FROM settings WHERE key = ?")
+        .get("backup_enabled") as { value: string } | undefined;
+      const emailEnabled = enabledRow?.value === "true";
+
+      let emailSent = false;
+      let emailError: string | undefined;
+
+      if (localBackup && emailEnabled) {
+        try {
+          emailSent = await EmailService.sendBackup(dbPath);
+          if (emailSent) {
+            db.prepare(
+              "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('last_backup_sent_at', ?, CURRENT_TIMESTAMP)"
+            ).run(this.getCairoDateString());
+          } else {
+            emailError = "فشل إرسال البريد الإلكتروني";
+          }
+        } catch (err) {
+          emailError = String(err);
+        }
+      }
+
+      return { success: localBackup, localBackup, emailSent, emailError };
+    } catch (error) {
+      console.error("[Manual Backup] Failed:", error);
+      return {
+        success: false,
+        localBackup: false,
+        emailSent: false,
+        error: String(error),
+      };
+    }
+  }
+
+  /**
+   * Read the latest backup timestamps and configuration for the Settings UI.
+   */
+  static getBackupStatus() {
+    const db = getDatabaseConnection();
+    const read = (key: string) => {
+      const row = db
+        .prepare("SELECT value FROM settings WHERE key = ?")
+        .get(key) as { value: string } | undefined;
+      return row?.value || "";
+    };
+
+    return {
+      lastLocalBackupAt: read("last_local_backup_at") || null,
+      lastEmailBackupDate: read("last_backup_sent_at") || null,
+      backupEnabled: read("backup_enabled") === "true",
+      localBackupPath: read("local_backup_path") || null,
+      hasSmtpUser: Boolean(read("backup_smtp_user")),
+    };
+  }
+
   private static async performLocalBackup() {
     console.log("[Local Backup] Checking status...");
     const db = getDatabaseConnection();

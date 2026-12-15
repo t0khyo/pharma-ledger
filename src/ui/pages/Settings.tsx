@@ -5,15 +5,17 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import type { EmailSettings } from "../../shared/types/settings.types";
+import type { EmailSettings, BackupStatus } from "../../shared/types/settings.types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Mail, Save, AlertCircle } from "lucide-react";
+import { Loader2, Mail, Save, AlertCircle, Database, RefreshCw } from "lucide-react";
 
 export default function Settings() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [runningBackup, setRunningBackup] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
+  const [backupStatus, setBackupStatus] = useState<BackupStatus | null>(null);
   
   const [settings, setSettings] = useState<EmailSettings>({
     backup_enabled: "false",
@@ -33,10 +35,13 @@ export default function Settings() {
   const loadSettings = async () => {
     setLoading(true);
     try {
-      // Use any cast if types aren't fully propagated yet in dev environment
-      const data = await (window.api as any).settings.get();
+      const [data, status] = await Promise.all([
+        window.api.settings.get(),
+        window.api.settings.getBackupStatus(),
+      ]);
       // Merge with defaults to ensure all fields exist
       setSettings(prev => ({ ...prev, ...data }));
+      setBackupStatus(status);
     } catch (error) {
       toast.error("فشل في تحميل الإعدادات");
       console.error(error);
@@ -52,9 +57,9 @@ export default function Settings() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await (window.api as any).settings.save(settings);
+      await window.api.settings.save(settings);
       toast.success("تم حفظ الإعدادات بنجاح");
-    } catch (error) {
+    } catch {
       toast.error("فشل في حفظ الإعدادات");
     } finally {
       setSaving(false);
@@ -65,7 +70,7 @@ export default function Settings() {
     setTesting(true);
     setTestError(null);
     try {
-      const result = await (window.api as any).settings.testEmail({
+      const result = await window.api.settings.testEmail({
         host: settings.backup_smtp_host,
         port: settings.backup_smtp_port,
         user: settings.backup_smtp_user,
@@ -76,6 +81,7 @@ export default function Settings() {
 
       if (result.success) {
         toast.success("تم الإرسال بنجاح!");
+        setBackupStatus(await window.api.settings.getBackupStatus());
       } else {
         const errorMsg = result.error || "خطأ غير معروف";
         setTestError(errorMsg);
@@ -89,6 +95,43 @@ export default function Settings() {
     }
   };
 
+  const formatBackupDate = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  };
+
+  const handleBackupNow = async () => {
+    setRunningBackup(true);
+    try {
+      const result = await window.api.settings.runBackup();
+      if (!result.success) {
+        toast.error("فشل إنشاء النسخة الاحتياطية");
+        return;
+      }
+
+      if (result.emailError) {
+        toast.warning("تم الحفظ محلياً، لكن فشل إرسال البريد الإلكتروني");
+      } else if (result.emailSent) {
+        toast.success("تم إنشاء النسخة الاحتياطية وإرسالها بالبريد");
+      } else {
+        toast.success("تم إنشاء النسخة الاحتياطية محلياً");
+      }
+
+      setBackupStatus(await window.api.settings.getBackupStatus());
+    } catch (error) {
+      console.error(error);
+      toast.error("حدث خطأ أثناء النسخة الاحتياطية");
+    } finally {
+      setRunningBackup(false);
+    }
+  };
+
   const handleSelectFolder = async () => {
     try {
       const result = await window.api.settings.selectBackupFolder();
@@ -96,7 +139,7 @@ export default function Settings() {
         handleChange("local_backup_path", result.path);
         toast.success("تم اختيار المجلد بنجاح");
       }
-    } catch (error) {
+    } catch {
       toast.error("فشل في اختيار المجلد");
     }
   };
@@ -200,7 +243,7 @@ export default function Settings() {
 
           <div className="flex justify-end gap-3 pt-4">
             <Button variant="outline" onClick={handleTestEmail} disabled={testing || !settings.backup_smtp_user}>
-              إرسال نسخة احتياطية
+              اختبار الاتصال وإرسال نسخة
               {testing ? <Loader2 className="w-4 h-4 animate-spin ml-2" /> : <Mail className="w-4 h-4 ml-2" />}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
@@ -227,6 +270,24 @@ export default function Settings() {
           <CardDescription>حدد مجلد لحفظ النسخ الاحتياطية المحلية تلقائياً</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+            <span
+              className={`flex items-center gap-2 ${
+                backupStatus?.lastLocalBackupAt ? "" : "text-destructive"
+              }`}
+            >
+              <Database className="h-4 w-4" />
+              {backupStatus?.lastLocalBackupAt
+                ? `آخر نسخة احتياطية: ${formatBackupDate(backupStatus.lastLocalBackupAt)}`
+                : "لم يتم إنشاء نسخة احتياطية بعد"}
+            </span>
+            {backupStatus?.lastEmailBackupDate && (
+              <span className="text-xs text-muted-foreground">
+                آخر إرسال بالبريد: {backupStatus.lastEmailBackupDate}
+              </span>
+            )}
+          </div>
+
           <div className="space-y-2">
             <Label>مجلد النسخ الاحتياطية المحلية</Label>
             <div className="flex gap-2">
@@ -253,7 +314,15 @@ export default function Settings() {
             </p>
           </div>
 
-          <div className="flex justify-end pt-4">
+          <div className="flex flex-wrap justify-end gap-3 pt-4">
+            <Button variant="outline" onClick={handleBackupNow} disabled={runningBackup}>
+              نسخ احتياطي الآن
+              {runningBackup ? (
+                <Loader2 className="w-4 h-4 animate-spin ml-2" />
+              ) : (
+                <RefreshCw className="w-4 h-4 ml-2" />
+              )}
+            </Button>
             <Button onClick={handleSave} disabled={saving}>
               حفظ الإعدادات
               {saving ? <Loader2 className="w-4 h-4 animate-spin ml-2" /> : <Save className="w-4 h-4 ml-2" />}

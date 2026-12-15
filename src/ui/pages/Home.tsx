@@ -22,7 +22,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useSensitive } from "@/contexts/SensitiveContext";
 import { useNavigate } from "react-router-dom";
-import { formatNumber, formatCurrency } from "@/utils/formatters";
+import { formatNumber, formatMoney } from "@/utils/formatters";
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { MonthSelector } from "@/components/financial/MonthSelector";
@@ -77,7 +77,7 @@ const statCards = [
     {
       title: "الديون غير المسددة",
       description: "مجموع المبالغ المستحقة على العملاء والتي لم يتم تسديدها بعد",
-      value: stats ? formatCurrency(stats.unpaidDebts) : "-",
+      value: stats ? formatMoney(stats.unpaidDebts) : "-",
       icon: AlertCircle,
       color: "text-amber-500",
       adminOnly: true,
@@ -95,7 +95,7 @@ const statCards = [
     {
       title: "إيرادات الشهر",
       description: "مجموع الدخل والأموال التي تم تحصيلها خلال الشهر الحالي",
-      value: stats ? formatCurrency(stats.monthlyIncome) : "-",
+      value: stats ? formatMoney(stats.monthlyIncome) : "-",
       icon: TrendingUp,
       color: "text-emerald-500",
       adminOnly: true,
@@ -104,7 +104,7 @@ const statCards = [
     {
       title: "مصروفات الشهر",
       description: "إجمالي المصروفات (الديون) المسجلة خلال الشهر الحالي",
-      value: stats ? formatCurrency(stats.monthlyExpenses) : "-",
+      value: stats ? formatMoney(stats.monthlyExpenses) : "-",
       icon: TrendingDown,
       color: "text-rose-500",
       adminOnly: true,

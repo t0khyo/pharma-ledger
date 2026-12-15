@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { CreateTransactionInput } from "src/shared/types/transaction.types";
 import type { Customer } from "src/shared/types/customer.types";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 
 interface AddDebtDialogProps {
   open: boolean;
@@ -171,7 +171,7 @@ export function AddDebtDialog({ open, onOpenChange, onSuccess }: AddDebtDialogPr
                     <div className="text-xs text-muted-foreground px-1 flex gap-1">
                         <span>الرصيد الحالي:</span>
                         <span className={colorClass}>
-                          {balance > 0 ? `- ${formatCurrency(balance)}` : formatCurrency(Math.abs(balance))}
+                          {balance > 0 ? `- ${formatMoney(balance)}` : formatMoney(Math.abs(balance))}
                         </span>
                     </div>
                 );
@@ -193,6 +193,7 @@ export function AddDebtDialog({ open, onOpenChange, onSuccess }: AddDebtDialogPr
                   onClick={() => removeProduct(product.id)}
                   disabled={products.length === 1}
                   type="button"
+                  aria-label="حذف المنتج"
                 >
                   <Minus className="h-4 w-4" />
                 </Button>
@@ -235,7 +236,7 @@ export function AddDebtDialog({ open, onOpenChange, onSuccess }: AddDebtDialogPr
                     <div className="text-xs text-muted-foreground px-1 flex gap-1">
                         <span>الرصيد بعد الدين:</span>
                         <span className={colorClass}>
-                              {predictedBalance > 0 ? `- ${formatCurrency(predictedBalance)}` : formatCurrency(Math.abs(predictedBalance))}
+                              {predictedBalance > 0 ? `- ${formatMoney(predictedBalance)}` : formatMoney(Math.abs(predictedBalance))}
                         </span>
                     </div>
                 );

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { MonthSummary } from "src/shared/types/financial.types";
+import { formatMoney } from "@/utils/formatters";
 
 interface SummaryCardsProps {
   summary: MonthSummary | null;
@@ -19,13 +20,6 @@ export function SummaryCards({
   loading,
   showValues = false,
 }: SummaryCardsProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
-
   if (loading) {
     return (
       <div className="grid gap-4 md:grid-cols-3">
@@ -99,7 +93,7 @@ export function SummaryCards({
                     ******
                   </span>
                 ) : (
-                  <>{formatCurrency(card.value)} ج.م</>
+                  <>{formatMoney(card.value)}</>
                 )}
               </div>
             </CardContent>

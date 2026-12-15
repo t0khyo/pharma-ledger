@@ -42,6 +42,7 @@ export function SmartAlerts({ alerts, loading }: SmartAlertsProps) {
             size="icon" 
             className="absolute top-2 left-2 h-6 w-6 opacity-70 hover:opacity-100"
             onClick={() => setDismissed([...dismissed, alert.id])}
+            aria-label="إغلاق التنبيه"
           >
             <X className="h-4 w-4" />
           </Button>

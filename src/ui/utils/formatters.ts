@@ -9,16 +9,19 @@ export const formatNumber = (value: number): string => {
     maximumFractionDigits: 2,
   }).format(value);
 };
+
 /**
- * Format a number as currency (EGP) with Western digits.
+ * Format a money amount the same way everywhere.
+ * Uses Latin digits and Arabic (Egypt) grouping with exactly two decimals and
+ * the EGP currency symbol, so piasters are never hidden.
  * @param amount - The amount to format
- * @returns Formatted currency string (e.g., "1,234.00 ج.م.‏")
+ * @returns Formatted currency string (e.g., "1,234.50 ج.م.‏")
  */
-export const formatCurrency = (amount: number): string => {
+export const formatMoney = (amount: number): string => {
   return new Intl.NumberFormat("ar-EG-u-nu-latn", {
     style: "currency",
     currency: "EGP",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 };
-

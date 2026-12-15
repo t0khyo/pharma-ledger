@@ -7,6 +7,12 @@ import {
   UpsertDailyEntryDTO,
 } from "../shared/types/financial.types.js";
 import { User, LoginCredentials } from "../shared/types/user.types.js";
+import {
+  EmailSettings,
+  TestEmailSettings,
+  BackupStatus,
+  BackupResult,
+} from "../shared/types/settings.types.js";
 
 const companyApi = {
   create: (data: CreateCompanyDTO): Promise<ApiResponse<Company>> =>
@@ -60,10 +66,16 @@ const financialApi = {
 };
 
 const settingsApi = {
-  get: (): Promise<any> => ipcRenderer.invoke("settings:get"),
-  save: (settings: any): Promise<any> => ipcRenderer.invoke("settings:save", settings),
-  testEmail: (settings: any): Promise<any> => ipcRenderer.invoke("settings:test-email", settings),
-  selectBackupFolder: (): Promise<{ success: boolean; path: string }> => ipcRenderer.invoke("settings:select-backup-folder"),
+  get: (): Promise<EmailSettings> => ipcRenderer.invoke("settings:get"),
+  save: (settings: EmailSettings): Promise<ApiResponse<void>> =>
+    ipcRenderer.invoke("settings:save", settings),
+  testEmail: (settings: TestEmailSettings): Promise<ApiResponse<void>> =>
+    ipcRenderer.invoke("settings:test-email", settings),
+  runBackup: (): Promise<BackupResult> => ipcRenderer.invoke("settings:run-backup"),
+  getBackupStatus: (): Promise<BackupStatus> =>
+    ipcRenderer.invoke("settings:backup-status"),
+  selectBackupFolder: (): Promise<{ success: boolean; path: string }> =>
+    ipcRenderer.invoke("settings:select-backup-folder"),
 };
 
 const authApi = {

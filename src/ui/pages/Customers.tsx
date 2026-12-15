@@ -34,7 +34,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function Customers() {
   const navigate = useNavigate();
@@ -49,19 +51,23 @@ export default function Customers() {
   const [lateOnly, setLateOnly] = useState(false);
   const [lateDays, setLateDays] = useState(21);
   const [currentPage, setCurrentPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const itemsPerPage = 20;
 
   const { data: customerData, isLoading: loading, refetch: loadCustomers } = useQuery({
-    queryKey: ['customers', { search, sortBy, sortOrder, lateOnly, lateDays, currentPage }],
+    queryKey: ['customers', { search: debouncedSearch, sortBy, sortOrder, lateOnly, lateDays, currentPage }],
     queryFn: async () => {
       const [result, statsResult] = await Promise.all([
         window.api.customers.getAll({ 
-          search, sortBy, sortOrder, lateOnly, lateDays,
+          search: debouncedSearch, sortBy, sortOrder, lateOnly, lateDays,
           limit: itemsPerPage,
           offset: (currentPage - 1) * itemsPerPage
         }),
-        window.api.customers.getStats({ search, lateOnly, lateDays })
+        window.api.customers.getStats({ search: debouncedSearch, lateOnly, lateDays })
       ]);
       
       if (!result.success) throw new Error("Failed to fetch customers");
@@ -99,19 +105,23 @@ const handleOpenDialog = (customer?: Customer) => {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("هل أنت متأكد من حذف هذا العميل؟")) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
 
+    setDeleting(true);
     try {
-      const result = await window.api.customers.delete(id);
+      const result = await window.api.customers.delete(deleteTarget.id);
       if (result.success) {
         toast.success("تم حذف العميل بنجاح");
+        setDeleteTarget(null);
         loadCustomers();
       } else {
         toast.error("فشل في حذف العميل");
       }
-    } catch (error) {
+    } catch {
       toast.error("حدث خطأ أثناء الحذف");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -149,6 +159,7 @@ const handleOpenDialog = (customer?: Customer) => {
   };
 
   const handleSort = (column: string) => {
+    setCurrentPage(1);
     if (sortBy === column) {
       setSortOrder(sortOrder === "ASC" ? "DESC" : "ASC");
     } else {
@@ -205,7 +216,7 @@ const handleOpenDialog = (customer?: Customer) => {
               {!showSensitive ? (
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base">******</span>
               ) : (
-                formatCurrency(stats.totalDebts)
+                formatMoney(stats.totalDebts)
               )}
             </div>
           </CardContent>
@@ -220,7 +231,7 @@ const handleOpenDialog = (customer?: Customer) => {
               {!showSensitive ? (
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base">******</span>
               ) : (
-                formatCurrency(stats.totalBalances)
+                formatMoney(stats.totalBalances)
               )}
             </div>
           </CardContent>
@@ -236,8 +247,8 @@ const handleOpenDialog = (customer?: Customer) => {
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base">******</span>
               ) : (
                 stats.netBalance > 0
-                  ? `- ${formatCurrency(stats.netBalance)}`
-                  : formatCurrency(Math.abs(stats.netBalance))
+                  ? `- ${formatMoney(stats.netBalance)}`
+                  : formatMoney(Math.abs(stats.netBalance))
               )}
             </div>
           </CardContent>
@@ -251,7 +262,10 @@ const handleOpenDialog = (customer?: Customer) => {
             placeholder="بحث باسم العميل أو رقم الهاتف..." 
             className="pr-9"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
         
@@ -261,7 +275,10 @@ const handleOpenDialog = (customer?: Customer) => {
             <Switch
               id="late-debts-filter"
               checked={lateOnly}
-              onCheckedChange={setLateOnly}
+              onCheckedChange={(checked) => {
+                setLateOnly(checked);
+                setCurrentPage(1);
+              }}
             />
             <Label htmlFor="late-debts-filter" className="cursor-pointer text-sm font-medium">ديون متأخرة فقط</Label>
           </div>
@@ -272,7 +289,10 @@ const handleOpenDialog = (customer?: Customer) => {
                 type="number"
                 min={1}
                 value={lateDays}
-                onChange={(e) => setLateDays(Math.max(1, parseInt(e.target.value) || 21))}
+                onChange={(e) => {
+                  setLateDays(Math.max(1, parseInt(e.target.value) || 21));
+                  setCurrentPage(1);
+                }}
                 className="w-16 h-8 text-center"
               />
               <span className="text-sm text-muted-foreground">يوم</span>
@@ -357,10 +377,10 @@ const handleOpenDialog = (customer?: Customer) => {
                       (customer.balance || 0) > 0 ? "text-green-600" : "text-green-600"
                     )}>
                       {(customer.balance || 0) < 0 
-                        ? formatCurrency(Math.abs(customer.balance || 0))
+                        ? formatMoney(Math.abs(customer.balance || 0))
                         : (customer.balance || 0) > 0
-                        ? `- ${formatCurrency(customer.balance || 0)}`
-                        : formatCurrency(0)
+                        ? `- ${formatMoney(customer.balance || 0)}`
+                        : formatMoney(0)
                       }
                     </span>
                   </TableCell>
@@ -377,7 +397,11 @@ const handleOpenDialog = (customer?: Customer) => {
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button
+                          variant="ghost"
+                          className="h-8 w-8 p-0"
+                          aria-label="خيارات العميل"
+                        >
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -390,7 +414,7 @@ const handleOpenDialog = (customer?: Customer) => {
                           <Pencil className="mr-2 h-4 w-4" />
                           تعديل
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(customer.id)}>
+                        <DropdownMenuItem className="text-red-600" onClick={() => setDeleteTarget(customer)}>
                           <Trash2 className="mr-2 h-4 w-4" />
                           حذف
                         </DropdownMenuItem>
@@ -477,6 +501,23 @@ const handleOpenDialog = (customer?: Customer) => {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+        title="حذف العميل"
+        description={
+          deleteTarget
+            ? `سيتم حذف ${deleteTarget.name} وكل سجلاته نهائياً. لا يمكن التراجع.`
+            : undefined
+        }
+        confirmLabel="حذف"
+        destructive
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

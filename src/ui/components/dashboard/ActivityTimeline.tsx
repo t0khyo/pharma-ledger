@@ -3,7 +3,7 @@ import type { Transaction } from "src/shared/types/transaction.types";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { ar } from "date-fns/locale";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Banknote, Landmark, Building2 } from "lucide-react";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 import { useSensitive } from "@/contexts/SensitiveContext";
 
 interface ActivityTimelineProps {
@@ -97,7 +97,7 @@ export function ActivityTimeline({ transactions, loading }: ActivityTimelineProp
                 
                 <div className="text-left flex flex-col items-end">
                   <p className={`text-xs font-bold ${isPayment ? 'text-green-500' : 'text-red-500'}`}>
-                    {showSensitive ? formatCurrency(tx.amount) : '******'}
+                    {showSensitive ? formatMoney(tx.amount) : '******'}
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5" dir="rtl">
                     {timeAgo}

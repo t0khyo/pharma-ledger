@@ -160,7 +160,12 @@ export class EmailService {
       utimesSync(latestPath, now, now);
       
       console.log(`Local backup saved: ${backupPath} and updated: ${latestPath}`);
-      
+
+      // Record when the local snapshot succeeded so Settings can show it.
+      db.prepare(
+        "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('last_local_backup_at', ?, CURRENT_TIMESTAMP)"
+      ).run(now.toISOString());
+
       // Clean up old backups (weekly rotation: keep today and past 7 days)
       this.cleanupOldBackups(backupDir);
       

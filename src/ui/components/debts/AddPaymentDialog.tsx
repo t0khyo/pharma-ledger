@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import type { CreateTransactionInput, PaymentMethod } from "src/shared/types/transaction.types";
 import type { Customer } from "src/shared/types/customer.types";
 import { format } from "date-fns";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 
 
 interface AddPaymentDialogProps {
@@ -183,7 +183,7 @@ export function AddPaymentDialog({
                         <div className="flex gap-2 text-muted-foreground">
                             <span>الرصيد الحالي:</span>
                             <span className={colorClass}>
-                              {balance > 0 ? `- ${formatCurrency(balance)}` : formatCurrency(Math.abs(balance))}
+                              {balance > 0 ? `- ${formatMoney(balance)}` : formatMoney(Math.abs(balance))}
                             </span>
                         </div>
                         
@@ -232,7 +232,7 @@ export function AddPaymentDialog({
                     <div className="text-xs text-muted-foreground px-1 flex gap-1">
                         <span>الرصيد بعد السداد:</span>
                         <span className={colorClass}>
-                              {remainingBalance > 0 ? `- ${formatCurrency(remainingBalance)}` : formatCurrency(Math.abs(remainingBalance))}
+                              {remainingBalance > 0 ? `- ${formatMoney(remainingBalance)}` : formatMoney(Math.abs(remainingBalance))}
                         </span>
                     </div>
                 );

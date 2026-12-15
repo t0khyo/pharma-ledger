@@ -49,7 +49,12 @@ export function MonthSelector({
   return (
     <div className="flex items-center justify-between bg-card border rounded-lg p-4">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={handlePrevMonth}>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={handlePrevMonth}
+          aria-label="الشهر السابق"
+        >
           <ChevronRight className="h-4 w-4" />
         </Button>
         <div className="text-center">
@@ -60,7 +65,12 @@ export function MonthSelector({
             من {formatDate(startDate)} إلى {formatDate(endDate)}
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={handleNextMonth}>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={handleNextMonth}
+          aria-label="الشهر التالي"
+        >
           <ChevronLeft className="h-4 w-4" />
         </Button>
       </div>

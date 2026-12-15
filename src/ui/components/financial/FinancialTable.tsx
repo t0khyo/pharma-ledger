@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Pencil, Check, X, RotateCcw } from "lucide-react";
 import type { Company } from "src/shared/types/company.types";
 import type { DailyFinancialRow } from "src/shared/types/financial.types";
+import { formatMoney } from "@/utils/formatters";
 
 const CARRYOVER_ROW_KEY = "__carryover__";
 
@@ -93,10 +94,6 @@ export function FinancialTable({
     const month = date.getMonth() + 1;
     const year = date.getFullYear();
     return `${day}/${month}/${year}`;
-  };
-
-  const formatCurrency = (amount: number) => {
-    return `${new Intl.NumberFormat("en-US").format(amount)} ج.م`;
   };
 
   const handleEditClick = (row: DailyFinancialRow) => {
@@ -228,18 +225,7 @@ export function FinancialTable({
               }`}
             >
               <TableCell className="font-semibold text-right">
-                <div className="flex items-center gap-2">
-                  <span>الإيرادات المرحّلة من الشهر الماضي</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-normal ${
-                      isCarryoverManual
-                        ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {isCarryoverManual ? "يدوي" : "تلقائي"}
-                  </span>
-                </div>
+                الإيرادات المرحّلة من الشهر الماضي
               </TableCell>
               {["cash", "wallet", "instapay"].map((channel) => (
                 <TableCell
@@ -296,7 +282,7 @@ export function FinancialTable({
                   editingRow !== CARRYOVER_ROW_KEY ? "bg-green-50 dark:bg-green-900/20" : ""
                 } ${carriedOverRevenue >= 0 ? "text-green-600" : "text-red-600"}`}
               >
-                {formatCurrency(carriedOverRevenue)}
+                {formatMoney(carriedOverRevenue)}
               </TableCell>
               <TableCell
                 className={`text-center sticky left-0 z-10 transition-colors ${
@@ -312,6 +298,7 @@ export function FinancialTable({
                       size="icon"
                       className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
                       onClick={handleCarryoverSaveClick}
+                      aria-label="حفظ الإيرادات المرحّلة"
                     >
                       <Check className="h-4 w-4" />
                     </Button>
@@ -320,6 +307,7 @@ export function FinancialTable({
                       size="icon"
                       className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-100"
                       onClick={handleCancelClick}
+                      aria-label="إلغاء تعديل الإيرادات المرحّلة"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -333,6 +321,7 @@ export function FinancialTable({
                       onClick={handleCarryoverEditClick}
                       disabled={editingRow !== null && editingRow !== CARRYOVER_ROW_KEY}
                       title="تعديل الإيرادات المرحّلة"
+                      aria-label="تعديل الإيرادات المرحّلة"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -344,6 +333,7 @@ export function FinancialTable({
                         onClick={onCarryoverReset}
                         disabled={editingRow !== null}
                         title="إعادة للحساب التلقائي من الشهر الماضي"
+                        aria-label="إعادة للحساب التلقائي من الشهر الماضي"
                       >
                         <RotateCcw className="h-4 w-4" />
                       </Button>
@@ -388,7 +378,7 @@ export function FinancialTable({
                     {renderEditableCell(row.instapayIncome ?? 0, date, "instapayIncome")}
                   </TableCell>
                   <TableCell className={`font-medium text-right ${isEditing ? "" : "bg-blue-100 dark:bg-blue-900/40"}`}>
-                    {formatCurrency(
+                    {formatMoney(
                       isEditing && tempData
                         ? tempData.cashIncome +
                             tempData.walletIncome +
@@ -411,7 +401,7 @@ export function FinancialTable({
                     </TableCell>
                   ))}
                   <TableCell className={`font-medium text-right ${isEditing ? "" : "bg-yellow-50 dark:bg-yellow-900/20"}`}>
-                    {formatCurrency(row.totalExpenses)}
+                    {formatMoney(row.totalExpenses)}
                   </TableCell>
                   <TableCell
                     className={`font-bold text-right ${
@@ -420,7 +410,7 @@ export function FinancialTable({
                       row.netProfit >= 0 ? "text-green-600" : "text-red-600"
                     }`}
                   >
-                    {formatCurrency(row.netProfit)}
+                    {formatMoney(row.netProfit)}
                   </TableCell>
                   <TableCell className={`text-center sticky left-0 z-10 transition-colors ${
                       isEditing ? "bg-background" : "bg-background/95 backdrop-blur-sm"
@@ -432,6 +422,7 @@ export function FinancialTable({
                           size="icon"
                           className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
                           onClick={() => handleSaveClick(date)}
+                          aria-label="حفظ تعديلات اليوم"
                         >
                           <Check className="h-4 w-4" />
                         </Button>
@@ -440,6 +431,7 @@ export function FinancialTable({
                           size="icon"
                           className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-100"
                           onClick={handleCancelClick}
+                          aria-label="إلغاء تعديلات اليوم"
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -451,6 +443,8 @@ export function FinancialTable({
                         className="h-8 w-8 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                         onClick={() => handleEditClick(row)}
                         disabled={editingRow !== null && editingRow !== date}
+                        title="تعديل بيانات اليوم"
+                        aria-label="تعديل بيانات اليوم"
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>

@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import type { Customer } from "src/shared/types/customer.types";
 import type { Transaction, TransactionStats } from "src/shared/types/transaction.types";
 import { AddPaymentDialog } from "@/components/debts/AddPaymentDialog";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 import { useSensitive } from "@/contexts/SensitiveContext";
 import logoImage from "@/assets/logo.png";
 
@@ -140,7 +140,12 @@ export default function CustomerDetails() {
     <div className="space-y-6">
       <div className="flex items-center justify-between no-print">
         <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/customers")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/customers")}
+              aria-label="العودة إلى قائمة العملاء"
+            >
             <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
@@ -195,15 +200,15 @@ export default function CustomerDetails() {
             <div className="grid grid-cols-3 gap-3 text-center mt-4 border-t pt-3">
               <div>
                 <p className="text-xs text-gray-600 mb-1">إجمالي الديون</p>
-                <p className="text-base font-bold text-blue-600">{formatCurrency(stats.totalDebts)}</p>
+                <p className="text-base font-bold text-blue-600">{formatMoney(stats.totalDebts)}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-600 mb-1">إجمالي التسديدات</p>
-                <p className="text-base font-bold text-green-600">{formatCurrency(stats.totalPayments)}</p>
+                <p className="text-base font-bold text-green-600">{formatMoney(stats.totalPayments)}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-600 mb-1">الديون غير المسددة</p>
-                <p className="text-base font-bold text-red-600">{formatCurrency(stats.unpaidDebts)}</p>
+                <p className="text-base font-bold text-red-600">{formatMoney(stats.unpaidDebts)}</p>
               </div>
             </div>
           </div>
@@ -231,7 +236,7 @@ export default function CustomerDetails() {
               {!showSensitive ? (
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base font-normal">******</span>
               ) : (
-                formatCurrency(stats.totalDebts)
+                formatMoney(stats.totalDebts)
               )}
             </div>
           </CardContent>
@@ -246,7 +251,7 @@ export default function CustomerDetails() {
               {!showSensitive ? (
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base font-normal">******</span>
               ) : (
-                formatCurrency(stats.totalPayments)
+                formatMoney(stats.totalPayments)
               )}
             </div>
           </CardContent>
@@ -261,7 +266,7 @@ export default function CustomerDetails() {
               {!showSensitive ? (
                 <span className="blur-md select-none bg-muted/50 rounded px-2 py-0.5 text-base font-normal">******</span>
               ) : (
-                stats.netBalance > 0 ? `- ${formatCurrency(stats.netBalance)}` : formatCurrency(Math.abs(stats.netBalance))
+                stats.netBalance > 0 ? `- ${formatMoney(stats.netBalance)}` : formatMoney(Math.abs(stats.netBalance))
               )}
             </div>
           </CardContent>
@@ -311,7 +316,7 @@ export default function CustomerDetails() {
                         </span>
                     </TableCell>
                     <TableCell className="font-bold text-sm">
-                        {formatCurrency(transaction.amount)}
+                        {formatMoney(transaction.amount)}
                     </TableCell>
                     <TableCell className="text-xs whitespace-pre-wrap break-words">
                         {transaction.type === 'debt'
@@ -367,15 +372,15 @@ export default function CustomerDetails() {
                   <div className="grid grid-cols-3 gap-3 text-center mt-4 border-t pt-3">
                     <div>
                       <p className="text-xs text-gray-600 mb-1">إجمالي الديون</p>
-                      <p className="text-base font-bold text-blue-600">{formatCurrency(stats.totalDebts)}</p>
+                      <p className="text-base font-bold text-blue-600">{formatMoney(stats.totalDebts)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 mb-1">إجمالي التسديدات</p>
-                      <p className="text-base font-bold text-green-600">{formatCurrency(stats.totalPayments)}</p>
+                      <p className="text-base font-bold text-green-600">{formatMoney(stats.totalPayments)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 mb-1">الديون غير المسددة</p>
-                      <p className="text-base font-bold text-red-600">{formatCurrency(stats.unpaidDebts)}</p>
+                      <p className="text-base font-bold text-red-600">{formatMoney(stats.unpaidDebts)}</p>
                     </div>
                   </div>
                 </div>
@@ -421,7 +426,7 @@ export default function CustomerDetails() {
                         </span>
                       </TableCell>
                       <TableCell className="font-bold text-sm">
-                        {formatCurrency(transaction.amount)}
+                        {formatMoney(transaction.amount)}
                       </TableCell>
                       <TableCell className="text-xs whitespace-pre-wrap break-words">
                         {transaction.type === 'debt'

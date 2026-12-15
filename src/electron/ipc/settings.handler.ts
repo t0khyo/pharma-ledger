@@ -1,6 +1,8 @@
 import { ipcMain } from "electron";
 import { getDatabaseConnection } from "../db/db.js";
 import { EmailService } from "../services/EmailService.js";
+import { BackupScheduler } from "../services/BackupScheduler.js";
+import type { TestEmailSettings } from "../../shared/types/settings.types.js";
 
 export function registerSettingsHandlers() {
   ipcMain.handle("settings:get", () => {
@@ -33,7 +35,7 @@ export function registerSettingsHandlers() {
     }
   });
 
-  ipcMain.handle("settings:test-email", async (_, settings: any) => {
+  ipcMain.handle("settings:test-email", async (_, settings: TestEmailSettings) => {
       try {
           await EmailService.verifyConnection({
               host: settings.host,
@@ -47,6 +49,23 @@ export function registerSettingsHandlers() {
       } catch (error) {
           return { success: false, error: String(error) };
       }
+  });
+
+  ipcMain.handle("settings:run-backup", async () => {
+    try {
+      return await BackupScheduler.runBackupNow();
+    } catch (error) {
+      return {
+        success: false,
+        localBackup: false,
+        emailSent: false,
+        error: String(error),
+      };
+    }
+  });
+
+  ipcMain.handle("settings:backup-status", () => {
+    return BackupScheduler.getBackupStatus();
   });
 
   ipcMain.handle("settings:select-backup-folder", async () => {

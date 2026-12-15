@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, parseISO } from "date-fns";
 import { ar } from "date-fns/locale";
 import type { DailyTrend } from "src/shared/types/transaction.types";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 import { useSensitive } from "@/contexts/SensitiveContext";
 
 interface TrendChartProps {
@@ -75,14 +75,14 @@ export function TrendChart({ data, loading }: TrendChartProps) {
                           <div className="w-2 h-2 rounded-full bg-green-500"></div>
                           <span className="text-muted-foreground">الإيرادات:</span>
                           <span className="font-bold text-green-500">
-                            {showSensitive ? formatCurrency(payload[0].value as number) : '******'}
+                            {showSensitive ? formatMoney(payload[0].value as number) : '******'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 rounded-full bg-red-500"></div>
                           <span className="text-muted-foreground">المصروفات:</span>
                           <span className="font-bold text-red-500">
-                            {showSensitive ? formatCurrency(payload[1].value as number) : '******'}
+                            {showSensitive ? formatMoney(payload[1].value as number) : '******'}
                           </span>
                         </div>
                       </div>

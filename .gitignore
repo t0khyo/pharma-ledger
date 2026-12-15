@@ -28,3 +28,6 @@ dist-ssr
 
 initial_users.json
 .env
+
+# Local scratch space
+temp/

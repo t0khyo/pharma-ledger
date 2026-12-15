@@ -56,7 +56,7 @@ export interface AuthApi {
   uploadAvatar: (userId: string, base64Data: string) => Promise<ApiResponse<string>>;
 }
 
-import { EmailSettings, TestEmailSettings } from "./settings.types.js";
+import { EmailSettings, TestEmailSettings, BackupStatus, BackupResult } from "./settings.types.js";
 import { Customer, CustomerInput, CustomerStats } from "./customer.types.js";
 import { CreateTransactionInput, Transaction, TransactionFilters, TransactionStats, DashboardStats, DailyTrend, SmartAlert } from "./transaction.types.js";
 
@@ -64,6 +64,8 @@ export interface SettingsApi {
   get: () => Promise<EmailSettings>;
   save: (settings: EmailSettings) => Promise<ApiResponse<void>>;
   testEmail: (settings: TestEmailSettings) => Promise<ApiResponse<void>>;
+  runBackup: () => Promise<BackupResult>;
+  getBackupStatus: () => Promise<BackupStatus>;
   selectBackupFolder: () => Promise<{ success: boolean; path: string }>;
 }
 

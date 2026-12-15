@@ -44,9 +44,10 @@ import type { Transaction, TransactionFilters } from "src/shared/types/transacti
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
 import { Label } from "@radix-ui/react-dropdown-menu";
-import { formatCurrency } from "@/utils/formatters";
+import { formatMoney } from "@/utils/formatters";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSensitive } from "@/contexts/SensitiveContext";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function Debts() {
   const [filters] = useState<TransactionFilters>({});
@@ -61,6 +62,8 @@ export default function Debts() {
   const [showAddPayment, setShowAddPayment] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
 
   const { data, refetch: loadData } = useQuery({
@@ -90,13 +93,15 @@ export default function Debts() {
   
 
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("هل أنت متأكد من حذف هذه العملية؟")) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
 
+    setDeleting(true);
     try {
-      const result = await window.api.transactions.delete(id);
+      const result = await window.api.transactions.delete(deleteTarget.id);
       if (result.success) {
         toast.success("تم حذف العملية بنجاح");
+        setDeleteTarget(null);
         loadData();
         setShowViewDialog(false);
       } else {
@@ -105,6 +110,8 @@ export default function Debts() {
     } catch (error) {
       console.error(error);
       toast.error("حدث خطأ أثناء الحذف");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -135,7 +142,7 @@ export default function Debts() {
           <CardContent>
             <div className="text-2xl font-bold">
               {showSensitive ? (
-                formatCurrency(stats.totalDebts)
+                formatMoney(stats.totalDebts)
               ) : (
                 <span className="blur-md select-none bg-muted/50 rounded px-2">
                   ******
@@ -152,7 +159,7 @@ export default function Debts() {
           <CardContent>
             <div className="text-2xl font-bold">
               {showSensitive ? (
-                formatCurrency(stats.totalPayments)
+                formatMoney(stats.totalPayments)
               ) : (
                 <span className="blur-md select-none bg-muted/50 rounded px-2">
                   ******
@@ -187,7 +194,7 @@ export default function Debts() {
           <CardContent>
             <div className="text-2xl font-bold">
               {showSensitive ? (
-                stats.netBalance > 0 ? `- ${formatCurrency(stats.netBalance)}` : formatCurrency(Math.abs(stats.netBalance))
+                stats.netBalance > 0 ? `- ${formatMoney(stats.netBalance)}` : formatMoney(Math.abs(stats.netBalance))
               ) : (
                 <span className="blur-md select-none bg-muted/50 rounded px-2">
                   ******
@@ -205,7 +212,7 @@ export default function Debts() {
           <CardContent>
             <div className="text-2xl font-bold">
               {showSensitive ? (
-                formatCurrency(stats.unpaidDebts)
+                formatMoney(stats.unpaidDebts)
               ) : (
                 <span className="blur-md select-none bg-muted/50 rounded px-2">
                   ******
@@ -281,7 +288,7 @@ export default function Debts() {
                     </span>
                   </TableCell>
                   <TableCell className="font-bold">
-                    {formatCurrency(transaction.amount)}
+                    {formatMoney(transaction.amount)}
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">
                      {transaction.type === 'debt' 
@@ -302,7 +309,11 @@ export default function Debts() {
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button
+                          variant="ghost"
+                          className="h-8 w-8 p-0"
+                          aria-label="خيارات العملية"
+                        >
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -314,7 +325,7 @@ export default function Debts() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-red-600"
-                          onClick={() => handleDelete(transaction.id)}
+                          onClick={() => setDeleteTarget(transaction)}
                         >
                           <Trash2 className="ml-2 h-4 w-4" />
                           حذف
@@ -408,7 +419,7 @@ export default function Debts() {
                     </div>
                     <div>
                         <Label className="text-muted-foreground">المبلغ</Label>
-                        <div className="font-bold text-lg">{formatCurrency(selectedTransaction.amount)}</div>
+                        <div className="font-bold text-lg">{formatMoney(selectedTransaction.amount)}</div>
                     </div>
                 </div>
 
@@ -451,7 +462,7 @@ export default function Debts() {
           </div>
 
           <DialogFooter>
-             <Button variant="destructive" onClick={() => selectedTransaction && handleDelete(selectedTransaction.id)}>
+             <Button variant="destructive" onClick={() => selectedTransaction && setDeleteTarget(selectedTransaction)}>
                 <Trash2 className="ml-2 h-4 w-4" />
                 حذف العملية
              </Button>
@@ -462,6 +473,18 @@ export default function Debts() {
         </DialogContent>
        </Dialog>
 
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+        title="حذف العملية"
+        description="سيتم حذف هذه العملية نهائياً. لا يمكن التراجع."
+        confirmLabel="حذف"
+        destructive
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

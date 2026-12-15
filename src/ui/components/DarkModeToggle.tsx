@@ -19,6 +19,7 @@ export function DarkModeToggle() {
         size="icon"
         className="h-9 w-9"
         disabled
+        aria-label="التبديل إلى الوضع الداكن"
       >
         <Sun className="h-4 w-4" />
       </Button>
@@ -34,6 +35,7 @@ export function DarkModeToggle() {
       className="h-9 w-9"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       title={isDark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}
+      aria-label={isDark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}
     >
       {isDark ? (
         <Sun className="h-4 w-4 transition-transform hover:rotate-180" />
