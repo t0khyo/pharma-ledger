@@ -14,13 +14,28 @@ import type { DailyFinancialRow } from "src/shared/types/financial.types";
 
 const CARRYOVER_ROW_KEY = "__carryover__";
 
+type IncomeField = "cashIncome" | "walletIncome" | "instapayIncome";
+
+const isIncomeField = (field: string): field is IncomeField =>
+  field === "cashIncome" ||
+  field === "walletIncome" ||
+  field === "instapayIncome";
+
 interface FinancialTableProps {
   dateRange: { start: Date; end: Date };
   companies: Company[];
   data: DailyFinancialRow[];
   carriedOverRevenue: number;
   isCarryoverManual: boolean;
-  onRowUpdate: (date: string, updatedData: { income: number; expenses: Record<string, number> }) => void;
+  onRowUpdate: (
+    date: string,
+    updatedData: {
+      cashIncome: number;
+      walletIncome: number;
+      instapayIncome: number;
+      expenses: Record<string, number>;
+    }
+  ) => void;
   onCarryoverUpdate: (amount: number) => void;
   onCarryoverReset: () => void;
   loading?: boolean;
@@ -39,7 +54,9 @@ export function FinancialTable({
 }: FinancialTableProps) {
   const [editingRow, setEditingRow] = useState<string | null>(null);
   const [tempData, setTempData] = useState<{
-    income: number;
+    cashIncome: number;
+    walletIncome: number;
+    instapayIncome: number;
     expenses: Record<string, number>;
   } | null>(null);
   const [tempCarryover, setTempCarryover] = useState<string>("0");
@@ -85,7 +102,9 @@ export function FinancialTable({
   const handleEditClick = (row: DailyFinancialRow) => {
     setEditingRow(row.date);
     setTempData({
-      income: row.income,
+      cashIncome: row.cashIncome ?? 0,
+      walletIncome: row.walletIncome ?? 0,
+      instapayIncome: row.instapayIncome ?? 0,
       expenses: { ...row.expenses },
     });
   };
@@ -116,18 +135,15 @@ export function FinancialTable({
     setEditingRow(null);
   };
 
-  const handleInputChange = (
-    field: "income" | string,
-    value: string
-  ) => {
+  const handleInputChange = (field: IncomeField | string, value: string) => {
     if (!tempData) return;
 
     // Convert to number, allow empty string during typing
     const numValue = value === "" ? 0 : parseFloat(value);
     if (isNaN(numValue)) return; // Should be handled by input type, but safety check
 
-    if (field === "income") {
-      setTempData({ ...tempData, income: numValue });
+    if (isIncomeField(field)) {
+      setTempData({ ...tempData, [field]: numValue });
     } else {
       setTempData({
         ...tempData,
@@ -139,13 +155,13 @@ export function FinancialTable({
   const renderEditableCell = (
     value: number,
     date: string,
-    field: "income" | string
+    field: IncomeField | string
   ) => {
     const isEditing = editingRow === date;
 
     if (isEditing && tempData) {
-      const currentValue = field === "income" 
-        ? tempData.income 
+      const currentValue = isIncomeField(field)
+        ? tempData[field] || 0
         : tempData.expenses[field] || 0;
 
       return (
@@ -155,7 +171,7 @@ export function FinancialTable({
           className="w-full h-8 text-right px-2"
           value={currentValue || ""}
           onChange={(e) => handleInputChange(field, e.target.value)}
-          autoFocus={field === "income"}
+          autoFocus={field === "cashIncome"}
         />
       );
     }
@@ -182,7 +198,10 @@ export function FinancialTable({
           <TableHeader className="sticky top-0 bg-background z-30 shadow-sm">
             <TableRow>
               <TableHead className="text-right font-bold w-28">التاريخ</TableHead>
-              <TableHead className="text-right font-bold w-32 bg-blue-100 dark:bg-blue-900/50">الإيرادات</TableHead>
+              <TableHead className="text-right font-bold w-28 bg-blue-100 dark:bg-blue-900/50">كاش</TableHead>
+              <TableHead className="text-right font-bold w-28 bg-blue-100 dark:bg-blue-900/50">محفظة</TableHead>
+              <TableHead className="text-right font-bold w-28 bg-blue-100 dark:bg-blue-900/50">انستاباي</TableHead>
+              <TableHead className="text-right font-bold w-32 bg-blue-200 dark:bg-blue-900/70">الإيرادات</TableHead>
               {companies.map((company, index) => (
                 <TableHead
                   key={company.company_id}
@@ -222,9 +241,21 @@ export function FinancialTable({
                   </span>
                 </div>
               </TableCell>
+              {["cash", "wallet", "instapay"].map((channel) => (
+                <TableCell
+                  key={channel}
+                  className={`text-right text-muted-foreground ${
+                    editingRow === CARRYOVER_ROW_KEY
+                      ? ""
+                      : "bg-blue-50 dark:bg-blue-900/20"
+                  }`}
+                >
+                  —
+                </TableCell>
+              ))}
               <TableCell
                 className={`text-right font-medium ${
-                  editingRow === CARRYOVER_ROW_KEY ? "" : "bg-blue-50 dark:bg-blue-900/20"
+                  editingRow === CARRYOVER_ROW_KEY ? "" : "bg-blue-100 dark:bg-blue-900/40"
                 }`}
               >
                 {editingRow === CARRYOVER_ROW_KEY ? (
@@ -325,6 +356,9 @@ export function FinancialTable({
               const row = dataByDate.get(date) || {
                 date,
                 income: 0,
+                cashIncome: 0,
+                walletIncome: 0,
+                instapayIncome: 0,
                 expenses: {},
                 totalExpenses: 0,
                 netProfit: 0,
@@ -345,10 +379,21 @@ export function FinancialTable({
                     {formatDate(date)}
                   </TableCell>
                   <TableCell className={`text-right ${isEditing ? "" : "bg-blue-50 dark:bg-blue-900/20"}`}>
-                    {renderEditableCell(
-                      row.income,
-                      date,
-                      "income"
+                    {renderEditableCell(row.cashIncome ?? 0, date, "cashIncome")}
+                  </TableCell>
+                  <TableCell className={`text-right ${isEditing ? "" : "bg-blue-50 dark:bg-blue-900/20"}`}>
+                    {renderEditableCell(row.walletIncome ?? 0, date, "walletIncome")}
+                  </TableCell>
+                  <TableCell className={`text-right ${isEditing ? "" : "bg-blue-50 dark:bg-blue-900/20"}`}>
+                    {renderEditableCell(row.instapayIncome ?? 0, date, "instapayIncome")}
+                  </TableCell>
+                  <TableCell className={`font-medium text-right ${isEditing ? "" : "bg-blue-100 dark:bg-blue-900/40"}`}>
+                    {formatCurrency(
+                      isEditing && tempData
+                        ? tempData.cashIncome +
+                            tempData.walletIncome +
+                            tempData.instapayIncome
+                        : row.income
                     )}
                   </TableCell>
                   {companies.map((company, index) => (

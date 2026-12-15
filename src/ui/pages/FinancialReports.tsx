@@ -95,7 +95,12 @@ export default function FinancialReports() {
   // Handle row update
   const handleRowUpdate = async (
     date: string,
-    updatedData: { income: number; expenses: Record<string, number> }
+    updatedData: {
+      cashIncome: number;
+      walletIncome: number;
+      instapayIncome: number;
+      expenses: Record<string, number>;
+    }
   ) => {
     try {
       // Build the expenses array for API
@@ -109,7 +114,9 @@ export default function FinancialReports() {
       // Upsert entry with all data
       const updatedRow = await financialService.upsertEntry({
         date,
-        income: updatedData.income,
+        cashIncome: updatedData.cashIncome,
+        walletIncome: updatedData.walletIncome,
+        instapayIncome: updatedData.instapayIncome,
         expenses,
       });
 
@@ -193,6 +200,9 @@ export default function FinancialReports() {
     const carriedOver = summary?.carriedOverRevenue || 0;
     const carryoverRow: Record<string, string | number> = {
       التاريخ: "الإيرادات المرحّلة من الشهر الماضي",
+      كاش: 0,
+      محفظة: 0,
+      انستاباي: 0,
       "الإيراد اليومي": carriedOver,
     };
     companies.forEach((company) => {
@@ -211,6 +221,9 @@ export default function FinancialReports() {
 
       const rowData: Record<string, string | number> = {
         التاريخ: dateStr,
+        كاش: row?.cashIncome || 0,
+        محفظة: row?.walletIncome || 0,
+        انستاباي: row?.instapayIncome || 0,
         "الإيراد اليومي": row?.income || 0,
       };
 
@@ -231,6 +244,9 @@ export default function FinancialReports() {
     // Calculate totals row
     const totalRow: Record<string, string | number> = {
       التاريخ: "الإجمالي",
+      كاش: financialData.reduce((sum, r) => sum + (r.cashIncome || 0), 0),
+      محفظة: financialData.reduce((sum, r) => sum + (r.walletIncome || 0), 0),
+      انستاباي: financialData.reduce((sum, r) => sum + (r.instapayIncome || 0), 0),
       "الإيراد اليومي": summary?.totalIncome || 0,
     };
 
@@ -258,7 +274,10 @@ export default function FinancialReports() {
     // Set column widths
     const wscols = [
       { wch: 15 }, // Date
-      { wch: 15 }, // Income
+      { wch: 15 }, // Cash
+      { wch: 15 }, // Wallet
+      { wch: 15 }, // InstaPay
+      { wch: 15 }, // Income total
       ...companies.map(() => ({ wch: 20 })), // Companies
       { wch: 20 }, // Total Expenses
       { wch: 20 }, // Net Profit

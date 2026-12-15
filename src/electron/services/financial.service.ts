@@ -60,6 +60,9 @@ export class FinancialService {
       return {
         date: entry.entry_date,
         income: entry.income,
+        cashIncome: entry.cash_income ?? 0,
+        walletIncome: entry.wallet_income ?? 0,
+        instapayIncome: entry.instapay_income ?? 0,
         expenses: expensesMap,
         totalExpenses,
         netProfit: entry.income - totalExpenses,
@@ -71,6 +74,11 @@ export class FinancialService {
    * Create or update a daily entry with income and expenses
    */
   upsertEntry(data: UpsertDailyEntryDTO): DailyFinancialRow {
+    const cashIncome = data.cashIncome || 0;
+    const walletIncome = data.walletIncome || 0;
+    const instapayIncome = data.instapayIncome || 0;
+    const totalIncome = cashIncome + walletIncome + instapayIncome;
+
     // Start a transaction
     const upsert = this.db.transaction(() => {
       // Check if entry exists
@@ -80,10 +88,20 @@ export class FinancialService {
         // Update existing entry
         const updateStmt = this.db.prepare(`
           UPDATE financial_entry
-          SET income = ?, updated_at = CURRENT_TIMESTAMP
+          SET income = ?,
+              cash_income = ?,
+              wallet_income = ?,
+              instapay_income = ?,
+              updated_at = CURRENT_TIMESTAMP
           WHERE entry_id = ?
         `);
-        updateStmt.run(data.income, entry.entry_id);
+        updateStmt.run(
+          totalIncome,
+          cashIncome,
+          walletIncome,
+          instapayIncome,
+          entry.entry_id
+        );
 
         // Delete existing expenses for this entry
         const deleteExpensesStmt = this.db.prepare(`
@@ -94,10 +112,18 @@ export class FinancialService {
         // Create new entry
         const entry_id = uuidv4();
         const insertStmt = this.db.prepare(`
-          INSERT INTO financial_entry (entry_id, entry_date, income)
-          VALUES (?, ?, ?)
+          INSERT INTO financial_entry
+            (entry_id, entry_date, income, cash_income, wallet_income, instapay_income)
+          VALUES (?, ?, ?, ?, ?, ?)
         `);
-        insertStmt.run(entry_id, data.date, data.income);
+        insertStmt.run(
+          entry_id,
+          data.date,
+          totalIncome,
+          cashIncome,
+          walletIncome,
+          instapayIncome
+        );
         entry = this.getEntryByDate(data.date)!;
       }
 

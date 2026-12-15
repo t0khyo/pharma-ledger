@@ -9,6 +9,7 @@ import { createTransactionsTable } from "./007_create_transactions_table.js";
 import { addNormalizedNameToCustomers } from "./008_add_normalized_name_to_customers.js";
 import { addTransactionCompositeIndex } from "./009_add_transaction_composite_index.js";
 import { createMonthlyCarryoverTable } from "./010_create_monthly_carryover_table.js";
+import { addIncomeChannels } from "./011_add_income_channels.js";
 
 export function initDb() {
   // Get the shared database connection
@@ -25,6 +26,7 @@ export function initDb() {
   addNormalizedNameToCustomers(db);
   addTransactionCompositeIndex(db);
   createMonthlyCarryoverTable(db);
+  addIncomeChannels(db);
   console.log("Migrations complete.");
 }
 

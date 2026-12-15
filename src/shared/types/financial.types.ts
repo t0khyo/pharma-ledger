@@ -3,6 +3,9 @@ export interface FinancialEntry {
   entry_id: string;
   entry_date: string; // ISO date string YYYY-MM-DD
   income: number;
+  cash_income: number;
+  wallet_income: number;
+  instapay_income: number;
   created_at: string;
   updated_at: string;
 }
@@ -20,6 +23,9 @@ export interface ExpenseEntry {
 export interface DailyFinancialRow {
   date: string; // ISO date string YYYY-MM-DD
   income: number;
+  cashIncome: number;
+  walletIncome: number;
+  instapayIncome: number;
   expenses: Record<string, number>; // company_id -> amount
   totalExpenses: number;
   netProfit: number;
@@ -39,7 +45,9 @@ export interface MonthSummary {
 // DTO for upserting a daily entry
 export interface UpsertDailyEntryDTO {
   date: string; // ISO date string YYYY-MM-DD
-  income: number;
+  cashIncome: number;
+  walletIncome: number;
+  instapayIncome: number;
   expenses: Array<{
     company_id: string;
     amount: number;

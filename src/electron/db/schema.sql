@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS financial_entry (
   entry_id TEXT PRIMARY KEY,
   entry_date DATE UNIQUE NOT NULL,
   income DECIMAL(10,2) DEFAULT 0,
+  cash_income DECIMAL(10,2) DEFAULT 0,
+  wallet_income DECIMAL(10,2) DEFAULT 0,
+  instapay_income DECIMAL(10,2) DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
