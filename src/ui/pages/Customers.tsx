@@ -53,6 +53,7 @@ export default function Customers() {
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
@@ -158,6 +159,64 @@ const handleOpenDialog = (customer?: Customer) => {
     }
   };
 
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const result = await window.api.customers.getAll({
+        sortBy: "name",
+        sortOrder: "ASC",
+      });
+
+      if (!result.success) {
+        throw new Error(result.error || "Failed to fetch customers");
+      }
+
+      const allCustomers = result.data || [];
+      if (allCustomers.length === 0) {
+        toast.info("لا يوجد عملاء للتصدير");
+        return;
+      }
+
+      let grandTotal = 0;
+      const excelData: Array<Record<string, string | number>> = allCustomers.map(
+        (customer) => {
+          const rawBalance = customer.balance || 0;
+          const total = rawBalance === 0 ? 0 : -rawBalance;
+          grandTotal += total;
+          return {
+            "اسم العميل": customer.name,
+            "الإجمالي": total,
+          };
+        }
+      );
+
+      excelData.push({
+        "اسم العميل": "الإجمالي",
+        "الإجمالي": grandTotal === 0 ? 0 : grandTotal,
+      });
+
+      const XLSX = await import("xlsx");
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      ws["!cols"] = [{ wch: 30 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, ws, "Customers");
+
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const fileName = `Customers_${y}-${m}-${d}.xlsx`;
+
+      XLSX.writeFile(wb, fileName);
+      toast.success("تم تصدير بيانات العملاء بنجاح");
+    } catch (error) {
+      console.error(error);
+      toast.error("فشل في تصدير بيانات العملاء");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleSort = (column: string) => {
     setCurrentPage(1);
     if (sortBy === column) {
@@ -182,6 +241,15 @@ const handleOpenDialog = (customer?: Customer) => {
           <p className="text-muted-foreground mt-2">إدارة بيانات العملاء وتفاصيل التواصل</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleExportExcel}
+            disabled={exporting}
+            className="gap-2"
+          >
+            <FileText className="w-4 h-4" />
+            {exporting ? "جاري التصدير..." : "تصدير Excel"}
+          </Button>
           <Button onClick={() => handleOpenDialog()} className="gap-2">
             <Plus className="w-4 h-4" />
             إضافة عميل
